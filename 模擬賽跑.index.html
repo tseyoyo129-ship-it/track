@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>六年級數學建模：運動場公平起跑線模擬器</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--light);
+            color: var(--dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 950px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 5px;
+            font-size: 24px;
+        }
+        p.subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        .control-panel {
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .control-group {
+            width: 100%;
+            max-width: 550px;
+            text-align: center;
+        }
+        label {
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 16px;
+            display: block;
+        }
+        .input-sync-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            justify-content: center;
+        }
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--primary);
+        }
+        input[type="number"] {
+            width: 90px;
+            padding: 6px 10px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            text-align: center;
+            font-family: monospace;
+        }
+        input[type="number"]:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+        .unit-label {
+            font-size: 16px;
+            font-weight: bold;
+            color: #475569;
+        }
+        .btn-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 5px;
+        }
+        button {
+            padding: 12px 35px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        #startBtn { background-color: var(--success); color: white; }
+        #startBtn:hover { background-color: #15803d; }
+        #resetBtn { background-color: #64748b; color: white; }
+        #resetBtn:hover { background-color: #475569; }
+        
+        .canvas-container {
+            background: #15803d; 
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+        canvas {
+            background: transparent;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+            text-align: center;
+        }
+        .data-box {
+            padding: 15px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        .data-box.p1 { border-left: 6px solid #ef4444; }
+        .data-box.p2 { border-left: 6px solid #3b82f6; }
+        .data-num {
+            font-size: 26px;
+            font-weight: bold;
+            font-family: monospace;
+            margin-top: 5px;
+        }
+        .verdict {
+            grid-column: span 2;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .fair { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .unfair { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏃 運動場公平起跑線 數學建模模擬器</h1>
+    <p class="subtitle">度量範疇：周界（二）── 學生高階視覺化探究工具</p>
+
+    <div class="control-panel">
+        <div class="control-group">
+            <label for="offsetSlider">🎯 第二線起跑線前移距離 (米):</label>
+            <div class="input-sync-container">
+                <input type="range" id="offsetSlider" min="0" max="15" step="0.01" value="0">
+                <input type="number" id="offsetNum" min="0" max="15" step="0.01" value="0.00">
+                <span class="unit-label">米</span>
+            </div>
+        </div>
+        <div class="btn-container">
+            <button id="startBtn">開始比賽 🏁</button>
+            <button id="resetBtn">重設位置 ↩</button>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="trackCanvas" width="850" height="360"></canvas>
+    </div>
+
+    <div class="dashboard">
+        <div class="data-box p1">
+            <div style="color: #ef4444; font-weight: bold; font-size: 15px;">🔴 第一線（內圈）總奔跑距離</div>
+            <div class="data-num" id="p1Dist">0.00 米</div>
+        </div>
+        <div class="data-box p2">
+            <div style="color: #3b82f6; font-weight: bold; font-size: 15px;">🔵 第二線（外圈）總奔跑距離</div>
+            <div class="data-num" id="p2Dist">0.00 米</div>
+        </div>
+        <div id="verdictBox" class="verdict unfair">請調整起跑線，或點擊開始比賽！</div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('trackCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const offsetSlider = document.getElementById('offsetSlider');
+    const offsetNum = document.getElementById('offsetNum');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    
+    const p1DistLabel = document.getElementById('p1Dist');
+    const p2DistLabel = document.getElementById('p2Dist');
+    const verdictBox = document.getElementById('verdictBox');
+
+    // ======= 幾何比例配比 =======
+    const scale = 3.6;              
+    const straightLen = 85.00;      
+    const r1 = 30.6056;             
+    const laneWidth = 5.50;         // 大間距，確保 6.28 米時清晰分開
+    const r2 = r1 + laneWidth;      
+    const pi = Math.PI;
+
+    let isRunning = false;
+    let progress = 0; 
+    let animationFrameId;
+
+    let currentP1Meter = 0;
+    let currentP2Meter = 0;
+
+    offsetSlider.addEventListener('input', () => {
+        offsetNum.value = parseFloat(offsetSlider.value).toFixed(2);
+        resetSimulation();
+    });
+
+    offsetNum.addEventListener('change', () => {
+        let val = parseFloat(offsetNum.value);
+        if (isNaN(val)) val = 0;
+        if (val < 0) val = 0;
+        if (val > 15) val = 15;
+        offsetNum.value = val.toFixed(2);
+        offsetSlider.value = val;
+        resetSimulation();
+    });
+
+    function resetSimulation() {
+        isRunning = false;
+        progress = 0;
+        currentP1Meter = 0;
+        currentP2Meter = 0;
+        cancelAnimationFrame(animationFrameId);
+        p1DistLabel.textContent = "0.00 米";
+        p2DistLabel.textContent = "0.00 米";
+        verdictBox.className = "verdict unfair";
+        verdictBox.textContent = "起跑線已調整。請點擊開始比賽！";
+        draw();
+    }
+
+    resetBtn.addEventListener('click', resetSimulation);
+
+    startBtn.addEventListener('click', () => {
+        if (isRunning) return;
+        isRunning = true;
+        animate();
+    });
+
+    function animate() {
+        if (!isRunning) return;
+        
+        progress += 0.0035; 
+        if (progress >= 1) {
+            progress = 1;
+            isRunning = false;
+        }
+
+        draw();
+        
+        if (isRunning) {
+            animationFrameId = requestAnimationFrame(animate);
+        } else {
+            checkFairness();
+        }
+    }
+
+    function checkFairness() {
+        const diff = Math.abs(currentP1Meter - currentP2Meter);
+        if (diff < 0.05) {
+            verdictBox.className = "verdict fair";
+            verdictBox.textContent = "🎉 完美公平！兩名運動員奔跑的總長度完全一致（皆為 400 米）！";
+        } else {
+            verdictBox.className = "verdict unfair";
+            if (currentP2Meter > currentP1Meter) {
+                verdictBox.textContent = `❌ 不公平！外圈藍色同學多跑了 ${(currentP2Meter - currentP1Meter).toFixed(2)} 米（起跑線前移不足）。`;
+            } else {
+                verdictBox.textContent = `❌ 不公平！外圈藍色同學少跑了 ${(currentP1Meter - currentP2Meter).toFixed(2)} 米（起跑線前移過多）。`;
+            }
+        }
+    }
+
+    // ======= 核心修正：完美逆時針（由右下角出發，向右爬升進入右彎道） =======
+    function getCoordinatesByProgress(prog, laneNumber, offset) {
+        const visualR = (laneNumber === 1) ? r1 : r2;
+        const arcLen = visualR * pi; 
+        const totalVisualLength = 2 * straightLen + 2 * arcLen;
+
+        const cxLeft = canvas.width / 2 - (straightLen * scale) / 2;
+        const cxRight = canvas.width / 2 + (straightLen * scale) / 2;
+        const cy = canvas.height / 2;
+
+        let currentVisualMeter = 0;
+        if (laneNumber === 1) {
+            currentVisualMeter = prog * totalVisualLength;
+        } else {
+            const visualOffset = (offset / (2 * straightLen + 2 * r1 * pi)) * totalVisualLength;
+            currentVisualMeter = visualOffset + (prog * (totalVisualLength - visualOffset));
+        }
+
+        let x, y;
+        // 真正的逆時針（向右起跑爬升邏輯）
+        if (currentVisualMeter <= arcLen) {
+            // 1. 右側彎道：起跑後向右、逆時針向上繞（從 6 點鐘往 12 點鐘方向）
+            const angle = (currentVisualMeter / arcLen) * pi;
+            x = cxRight + Math.sin(angle) * (visualR * scale);
+            y = cy + Math.cos(angle) * (visualR * scale);
+        } else if (currentVisualMeter <= arcLen + straightLen) {
+            // 2. 上方直道：從右向左前進
+            const currentStraight = currentVisualMeter - arcLen;
+            x = cxRight - (currentStraight * scale);
+            y = cy - (visualR * scale);
+        } else if (currentVisualMeter <= arcLen * 2 + straightLen) {
+            // 3. 左側彎道：逆時針向下繞（從 12 點鐘往 6 點鐘方向）
+            const currentArc = currentVisualMeter - arcLen - straightLen;
+            const angle = (currentArc / arcLen) * pi;
+            x = cxLeft - Math.sin(angle) * (visualR * scale);
+            y = cy - Math.cos(angle) * (visualR * scale);
+        } else {
+            // 4. 下方直道：從左向右，衝回右下角終點線
+            const currentStraight = currentVisualMeter - (arcLen * 2) - straightLen;
+            x = cxLeft + (currentStraight * scale);
+            y = cy + (visualR * scale);
+        }
+        return { x, y };
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const offset = parseFloat(offsetSlider.value);
+
+        const cxLeft = canvas.width / 2 - (straightLen * scale) / 2;
+        const cxRight = canvas.width / 2 + (straightLen * scale) / 2;
+        const cy = canvas.height / 2;
+
+        // 1. 繪製紅色操場底色
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.arc(cxRight, cy, (r2 + 3) * scale, -pi/2, pi/2);
+        ctx.lineTo(cxLeft, cy + (r2 + 3) * scale);
+        ctx.arc(cxLeft, cy, (r2 + 3) * scale, pi/2, (3*pi)/2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 綠色草地挖空
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(cxRight, cy, (r1 - 3) * scale, -pi/2, pi/2);
+        ctx.lineTo(cxLeft, cy + (r1 - 3) * scale);
+        ctx.arc(cxLeft, cy, (r1 - 3) * scale, pi/2, (3*pi)/2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. 繪製白色跑道線
+        function draw跑道線(radius) {
+            ctx.beginPath();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.arc(cxRight, cy, radius * scale, -pi/2, pi/2);
+            ctx.lineTo(cxLeft, radius * scale + cy);
+            ctx.arc(cxLeft, cy, radius * scale, pi/2, (3*pi)/2);
+            ctx.lineTo(cxRight, cy - radius * scale);
+            ctx.stroke();
+        }
+        draw跑道線(r1);
+        draw跑道線(r2);
+
+        // 3. 真實物理建模米數計算
+        currentP1Meter = progress * 400;
+        currentP2Meter = offset + (progress * (400 - offset));
+
+        p1DistLabel.textContent = `${currentP1Meter.toFixed(2)} 米`;
+        p2DistLabel.textContent = `${currentP2Meter.toFixed(2)} 米`;
+
+        // 4. 繪製右下角白色終點線（直道與彎道分界點處）
+        ctx.beginPath();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.moveTo(cxRight, cy + r1 * scale);
+        ctx.lineTo(cxRight, cy + r2 * scale);
+        ctx.stroke();
+
+        // 5. 繪製黃色動態起起跑線（逆時針往右上方前移）
+        if (offset > 0) {
+            const startLinePos = getCoordinatesByProgress(0, 2, offset);
+            ctx.beginPath();
+            ctx.strokeStyle = '#ffeb3b'; 
+            ctx.lineWidth = 3;
+            // 根據右彎道的斜率稍微畫出垂直切線
+            ctx.moveTo(startLinePos.x - 1 * scale, startLinePos.y - 1.5 * scale);
+            ctx.lineTo(startLinePos.x + 1 * scale, startLinePos.y + 1.5 * scale);
+            ctx.stroke();
+        }
+
+        // 6. 渲染運動員
+        const p1Pos = getCoordinatesByProgress(progress, 1, 0);
+        const p2Pos = getCoordinatesByProgress(progress, 2, offset);
+
+        // 🔴 紅色球球
+        ctx.beginPath();
+        ctx.fillStyle = '#ef4444';
+        ctx.arc(p1Pos.x, p1Pos.y, 8, 0, 2*pi);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 🔵 藍色球球
+        ctx.beginPath();
+        ctx.fillStyle = '#3b82f6';
+        ctx.arc(p2Pos.x, p2Pos.y, 8, 0, 2*pi);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    resetSimulation();
+</script>
+
+</body>
+</html>
